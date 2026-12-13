@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Admin • Conexão Gaiola</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: { bg: '#0F0F11', surface: '#18181B', accent: '#F5C518', accentHover: '#E0B010', orangeAccent: '#F97316' },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-bg text-zinc-100 font-sans antialiased">
+  <!-- Topbar -->
+  <header class="sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-accent"></span>
+        <div>
+          <h1 class="text-lg font-extrabold text-white leading-none">Conexão Gaiola • Painel</h1>
+          <p class="text-xs text-zinc-400 mt-1">Feiralab • Uberaba/MG</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a href="/api/admin/export?format=xlsx" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent hover:bg-accentHover text-black font-bold text-xs uppercase tracking-wider transition-all">
+          Exportar Planilha (.xlsx)
+        </a>
+        <a href="/api/admin/export?format=csv" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface border border-white/15 hover:border-white/30 text-zinc-200 font-bold text-xs uppercase tracking-wider transition-all">
+          Exportar (.csv)
+        </a>
+        <button id="btnLogout" type="button" class="px-3.5 py-2 rounded-xl bg-surface border border-white/10 hover:border-red-500/40 text-zinc-400 hover:text-red-400 text-xs font-semibold uppercase tracking-wider transition-all">
+          Sair
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <!-- Cards de Métricas -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-surface border border-white/10 rounded-2xl p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total de Respostas</p>
+        <p id="statTotal" class="text-3xl font-extrabold text-white mt-2">0</p>
+      </div>
+      <div class="bg-surface border border-white/10 rounded-2xl p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Artistas vs Público</p>
+        <p id="statSplit" class="text-2xl font-extrabold text-accent mt-2">0 / 0</p>
+      </div>
+      <div class="bg-surface border border-white/10 rounded-2xl p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Leads Quentes (Artistas)</p>
+        <p id="statHotArtists" class="text-3xl font-extrabold text-orangeAccent mt-2">0</p>
+        <p class="text-[11px] text-zinc-500 mt-1">Querem agendar reunião</p>
+      </div>
+      <div class="bg-surface border border-white/10 rounded-2xl p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Leads Quentes (Apoiadores)</p>
+        <p id="statHotSupporters" class="text-3xl font-extrabold text-emerald-400 mt-2">0</p>
+        <p class="text-[11px] text-zinc-500 mt-1">Incentivo fiscal ou apoio</p>
+      </div>
+    </section>
+
+    <!-- Gráficos -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-surface border border-white/10 rounded-2xl p-5">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300 mb-4">Divisão de Perfis</h2>
+        <div class="h-60 flex items-center justify-center">
+          <canvas id="chartPerfil"></canvas>
+        </div>
+      </div>
+      <div class="bg-surface border border-white/10 rounded-2xl p-5 lg:col-span-2">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300 mb-4">Principais Áreas Culturais (Artistas)</h2>
+        <div class="h-60">
+          <canvas id="chartAreas"></canvas>
+        </div>
+      </div>
+      <div class="bg-surface border border-white/10 rounded-2xl p-5 lg:col-span-2">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300 mb-4">Maiores Gargalos Apontados (Artistas)</h2>
+        <div class="h-60">
+          <canvas id="chartGargalos"></canvas>
+        </div>
+      </div>
+      <div class="bg-surface border border-white/10 rounded-2xl p-5">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300 mb-4">Interesse por Frente</h2>
+        <div class="h-60">
+          <canvas id="chartFrentes"></canvas>
+        </div>
+      </div>
+      <div class="bg-surface border border-white/10 rounded-2xl p-5 lg:col-span-3">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300 mb-4">Preferências Culturais do Público em Uberaba</h2>
+        <div class="h-60">
+          <canvas id="chartPreferencias"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabela de Respostas & Contatos -->
+    <section class="bg-surface border border-white/10 rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap gap-2" id="filterTabs">
+          <button data-filter="todos" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-accent text-black">Todos</button>
+          <button data-filter="artistas_reuniao" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-bg text-zinc-400 hover:text-white border border-white/10">Artistas (Reunião)</button>
+          <button data-filter="artistas_todos" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-bg text-zinc-400 hover:text-white border border-white/10">Artistas (Todos)</button>
+          <button data-filter="publico_incentivo" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-bg text-zinc-400 hover:text-white border border-white/10">Público (Incentivo/Apoio)</button>
+          <button data-filter="publico_agenda" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-bg text-zinc-400 hover:text-white border border-white/10">Público (Agenda)</button>
+        </div>
+        <input id="searchInput" type="search" placeholder="Buscar por nome, artista, empresa ou WhatsApp..." class="w-full md:w-80 px-4 py-2.5 rounded-xl bg-bg border border-white/15 focus:border-accent focus:outline-none text-sm text-white placeholder-zinc-500" />
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+              <th class="py-3 px-3">Data</th>
+              <th class="py-3 px-3">Perfil</th>
+              <th class="py-3 px-3">Nome / Artístico</th>
+              <th class="py-3 px-3">Contato</th>
+              <th class="py-3 px-3">Interesse / Status</th>
+              <th class="py-3 px-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTableBody" class="divide-y divide-white/5 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Ficha Completa -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-white/15 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+        <h3 class="text-xl font-extrabold text-white">Ficha Completa</h3>
+        <button id="closeModal" type="button" class="p-2 rounded-xl bg-bg text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <div id="modalContent" class="space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    let allLeads = [];
+    let currentFilter = 'todos';
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function formatWhatsLink(phone) {
+      if (!phone) return null;
+      const digits = phone.replace(/\D/g, '');
+      if (!digits) return null;
+      const withCountry = digits.startsWith('55') ? digits : `55${digits}`;
+      return `https://wa.me/${withCountry}`;
+    }
+
+    function renderHorizontalBar(canvasId, dataObj, color) {
+      const ctx = document.getElementById(canvasId);
+      const entries = Object.entries(dataObj || {}).sort((a, b) => b[1] - a[1]);
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: entries.map((e) => e[0]),
+          datasets: [{
+            data: entries.map((e) => e[1]),
+            backgroundColor: color,
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#A1A1AA', precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: '#E4E4E7', font: { size: 11 } }, grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    async function loadDashboard() {
+      const [statsRes, leadsRes] = await Promise.all([
+        fetch('/api/admin/stats'),
+        fetch('/api/admin/leads'),
+      ]);
+      if (statsRes.status === 401 || leadsRes.status === 401) {
+        window.location.href = '/admin/login';
+        return;
+      }
+
+      const stats = await statsRes.json();
+      allLeads = await leadsRes.json();
+
+      document.getElementById('statTotal').textContent = stats.total;
+      document.getElementById('statSplit').textContent = `${stats.artistas} / ${stats.publico}`;
+      document.getElementById('statHotArtists').textContent = stats.leadsQuentesArtistas;
+      document.getElementById('statHotSupporters').textContent = stats.leadsQuentesApoiadores;
+
+      new Chart(document.getElementById('chartPerfil'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Artistas', 'Público'],
+          datasets: [{
+            data: [stats.artistas, stats.publico],
+            backgroundColor: ['#F5C518', '#F97316'],
+            borderWidth: 0,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: '#E4E4E7' } } },
+        },
+      });
+
+      renderHorizontalBar('chartAreas', stats.areasCount, '#F5C518');
+      renderHorizontalBar('chartGargalos', stats.gargalosCount, '#F97316');
+      renderHorizontalBar('chartFrentes', stats.frentesCount, '#10B981');
+      renderHorizontalBar('chartPreferencias', stats.preferenciasCount, '#38BDF8');
+
+      renderTable();
+    }
+
+    function renderTable() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tbody = document.getElementById('leadsTableBody');
+
+      const filtered = allLeads.filter((lead) => {
+        if (currentFilter === 'artistas_reuniao' && !(lead.perfil === 'Artista' && lead.quer_reuniao === 'Sim, quero agendar uma reunião')) return false;
+        if (currentFilter === 'artistas_todos' && lead.perfil !== 'Artista') return false;
+        if (currentFilter === 'publico_incentivo' && !(lead.perfil === 'Público' && (lead.interesse_incentivo === 'Achei muito interessante, quero saber como funciona' || lead.interesse_incentivo === 'Quero apoiar de outras formas'))) return false;
+        if (currentFilter === 'publico_agenda' && !(lead.perfil === 'Público' && lead.quer_agenda === 'Sim, quero receber!')) return false;
+
+        if (query) {
+          const hay = `${lead.nome_completo || ''} ${lead.nome_artistico || ''} ${lead.empresa_nome || ''} ${lead.whatsapp || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-zinc-500">Nenhum registro encontrado.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((lead) => {
+        const waLink = formatWhatsLink(lead.whatsapp);
+        const displayName = lead.nome_artistico ? `${lead.nome_artistico}${lead.nome_completo ? ` (${lead.nome_completo})` : ''}` : (lead.nome_completo || 'Sem nome');
+        const statusText = lead.perfil === 'Artista' ? (lead.quer_reuniao || '-') : (lead.interesse_incentivo || lead.quer_agenda || '-');
+        const dateStr = lead.created_at ? new Date(lead.created_at + 'Z').toLocaleString('pt-BR') : '-';
+
+        return `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="py-3 px-3 text-xs text-zinc-400 whitespace-nowrap">${escapeHtml(dateStr)}</td>
+            <td class="py-3 px-3">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase ${lead.perfil === 'Artista' ? 'bg-accent/15 text-accent' : 'bg-orangeAccent/15 text-orangeAccent'}">${escapeHtml(lead.perfil)}</span>
+            </td>
+            <td class="py-3 px-3 font-semibold text-white">${escapeHtml(displayName)}</td>
+            <td class="py-3 px-3 text-xs text-zinc-300">
+              <div>${escapeHtml(lead.whatsapp || '-')}</div>
+              <div class="text-zinc-500">${escapeHtml(lead.instagram || lead.email || '')}</div>
+            </td>
+            <td class="py-3 px-3 text-xs text-zinc-300 max-w-xs truncate">${escapeHtml(statusText)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap space-x-2">
+              ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-bold">Chamar no WhatsApp</a>` : ''}
+              <button onclick="openDetail(${lead.id})" class="px-3 py-1.5 rounded-lg bg-bg border border-white/10 hover:border-accent/50 text-xs font-semibold text-zinc-300">Detalhes</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.openDetail = function (id) {
+      const lead = allLeads.find((l) => l.id === id);
+      if (!lead) return;
+      const fields = [
+        ['Perfil', lead.perfil],
+        ['Nome Completo', lead.nome_completo],
+        ['Nome Artístico', lead.nome_artistico],
+        ['WhatsApp', lead.whatsapp],
+        ['E-mail', lead.email],
+        ['Instagram', lead.instagram],
+        ['Área Cultural', [...(lead.area_cultural || []), lead.area_cultural_outro].filter(Boolean).join(', ')],
+        ['Gargalos', [...(lead.gargalos || []), lead.gargalos_outro].filter(Boolean).join(', ')],
+        ['Objetivo 12 Meses', lead.objetivo_12_meses],
+        ['Frente Gaiola', (lead.frente_gaiola || []).join(', ')],
+        ['Quer Reunião', lead.quer_reuniao],
+        ['Preferências Público', [...(lead.preferencias_publico || []), lead.preferencias_publico_outro].filter(Boolean).join(', ')],
+        ['Profissão', lead.profissao === 'Outro' && lead.profissao_outro ? `Outro: ${lead.profissao_outro}` : lead.profissao],
+        ['Empresa', lead.empresa_nome],
+        ['Segmento', lead.empresa_segmento],
+        ['Declara IR', lead.declara_ir],
+        ['Interesse Incentivo Fiscal', lead.interesse_incentivo],
+        ['Quer Agenda', lead.quer_agenda],
+      ].filter(([, val]) => val);
+
+      document.getElementById('modalContent').innerHTML = fields.map(([label, val]) => `
+        <div class="border-b border-white/5 pb-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">${escapeHtml(label)}</div>
+          <div class="text-zinc-100 mt-0.5 whitespace-pre-wrap">${escapeHtml(val)}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('detailModal').classList.remove('hidden');
+    };
+
+    document.getElementById('closeModal').addEventListener('click', () => {
+      document.getElementById('detailModal').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.filter-btn').forEach((b) => {
+          b.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-bg text-zinc-400 hover:text-white border border-white/10';
+        });
+        btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-accent text-black';
+        renderTable();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      window.location.href = '/admin/login';
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
