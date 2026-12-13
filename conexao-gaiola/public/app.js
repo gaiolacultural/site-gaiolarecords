@@ -384,41 +384,27 @@
       screenContainer.innerHTML = `
         <div class="fade-slide-enter">
           <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-1">Como a Gaiola pode te ajudar?</h2>
-          <p class="text-sm text-zinc-400 italic mb-6">(Você pode selecionar mais de uma frente)</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+          <p class="text-sm text-zinc-400 italic mb-6">(Selecione uma opção)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${options
               .map((opt) =>
                 renderCard({
                   title: opt.title,
                   subtitle: opt.subtitle,
                   selected: state.frente_gaiola.includes(opt.title),
-                  onClickAttr: `data-opt="${escapeHtml(opt.title)}"`,
+                  onClickAttr: `data-choice="${escapeHtml(opt.title)}"`,
                 })
               )
               .join('')}
           </div>
-          <button id="btnNextA5" type="button" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-accent hover:bg-accentHover text-black font-extrabold text-base transition-all">
-            Continuar
-          </button>
         </div>
       `;
-      screenContainer.querySelectorAll('[data-opt]').forEach((btn) => {
+      screenContainer.querySelectorAll('[data-choice]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const val = btn.getAttribute('data-opt');
-          if (state.frente_gaiola.includes(val)) {
-            state.frente_gaiola = state.frente_gaiola.filter((i) => i !== val);
-          } else {
-            state.frente_gaiola.push(val);
-          }
-          render();
+          const val = btn.getAttribute('data-choice');
+          state.frente_gaiola = [val];
+          goTo('A6');
         });
-      });
-      document.getElementById('btnNextA5').addEventListener('click', () => {
-        if (state.frente_gaiola.length === 0) {
-          alert('Selecione pelo menos uma frente.');
-          return;
-        }
-        goTo('A6');
       });
       return;
     }
